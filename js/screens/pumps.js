@@ -64,7 +64,7 @@ export function mount(root, ctx) {
     ctx.go('calls', D.pumpCall(id, t).callId || D.callsBetween(t - 2 * DAY, t).find(c => c.machine === id)?.id);
   };
   const hand = () => { D.handed.has(id) ? D.handed.delete(id) : D.handed.add(id); update(D.now()); };
-  const call = callBlock({ title: '', text: '', buttons: [['See the evidence', evidence, 'solid'], ['Hand back to operator', hand, 'line']] });
+  const call = callBlock({ title: '', text: '', buttons: [['See the evidence', evidence, 'main'], ['Hand back to operator', hand, 'line']] });
   const callTitle = call.querySelector('h1'), callText = call.querySelector('p'), handBtn = call.querySelector('.line');
   const panel = h('aside', { cls: 'panel' }, h('div', { cls: 'panel-body' },
     h('div', { cls: 'kicker' }, 'Main pump'), h('h1', {}, pick), lead,

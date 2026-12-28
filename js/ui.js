@@ -20,10 +20,10 @@ export const swatch = hex => h('span', { cls: 'swatch', style: { background: hex
 export const rows = list => h('div', { cls: 'rows' }, list.map(([k, v, tone]) => h('div', {}, h('span', {}, k), h('span', { cls: tone ? tone : '' }, tone ? h('b', {}, v) : v))));
 export const reasons = list => h('ul', { cls: 'reasons' }, list.map(([tone, text]) => h('li', {}, dot(tone), h('span', {}, text))));
 
-// The light "Embr's call" block. buttons: [[label, onclick, 'solid'|'line']]
+// "Embr's call" at the foot of the right panel. buttons: [[label, onclick, 'main'|'line']]
 export function callBlock({ title, text, buttons = [] }) {
   return h('section', { cls: 'call', 'aria-label': 'Embr’s call' }, h('div', { cls: 'kicker' }, 'Embr’s call'), h('h1', {}, title), h('p', {}, text),
-    buttons.length ? h('div', { cls: 'buttons' }, buttons.map(([label, on, kind = 'line']) => h('button', { cls: 'btn ' + kind, onclick: on }, label))) : null);
+    buttons.length ? h('div', { cls: 'buttons' }, buttons.map(([label, on, kind = 'line']) => h('button', { cls: kind, onclick: on }, label))) : null);
 }
 
 export const scale = (d0, d1, r0, r1) => v => r0 + ((v - d0) / (d1 - d0)) * (r1 - r0);

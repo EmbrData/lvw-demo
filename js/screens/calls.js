@@ -88,7 +88,6 @@ function stepTrace(c, ms) {
       mini(['Choice', 'Signal', 'ΔE', 'kWh'], o.map(x => ({ tone: x.tone, best: x.best, warn: x.deltaE > d.SHADE_LIMIT ? 2 : null, cells: [x.name, d.fmt1(x.signal) + '%', d.fmt2(x.deltaE), kwhNum(x.kwh)] })))],
     limit: [mini(['Limit', 'Set at', 'This call'], [{ cells: ['Shortest step', low + ' min', step.min + ' min'] }, { cells: ['Most shade difference', 'ΔE ' + d.fmt1(d.SHADE_LIMIT), d.fmt2(EXPECTED_DE)] }]), `Passed, with ${step.min - low} min and ${d.fmt2(d.SHADE_LIMIT - EXPECTED_DE)} ΔE to spare.`],
     acted: [[ahead ? 'Controller acts within' : 'Controller acted in', `${2 + Math.floor(d.rng(c.t / 1000)() * 5)} s`], [ahead ? 'Step will run' : 'Step ran', `${step.min} min, not ${step.fixed}`], ['Pump energy', `${kwh(Math.abs(early) * used)} ${early > 0 ? 'less' : 'more'}`], shadeFact(batch, ms)],
-    limitText: `The dye master set the shortest time for this step at ${low} minutes. Embr stays inside it.`,
   };
 }
 function pumpTrace(c, ms) {
@@ -100,7 +99,6 @@ function pumpTrace(c, ms) {
       mini(['Choice', 'Pressure', 'Power'], [hz >= 50 ? speed('orange', `Stay at ${fromHz} Hz`, fromHz) : speed('orange', 'Full speed, 50 Hz', 50), speed('grey', `Lowest allowed, ${S.minHz} Hz`, S.minHz), speed('blue', `Run at ${hz} Hz`, hz, true)])],
     limit: [mini(['Limit', 'Set at', 'This call'], [{ cells: ['Lowest speed', S.minHz + ' Hz', hz + ' Hz'] }, { cells: ['Lowest pressure', d.fmt2(d.pressureAt(m, S.minHz)) + ' bar', d.fmt2(d.pressureAt(m, hz)) + ' bar'] }]), `Passed, with ${hz - S.minHz} Hz to spare.`],
     acted: [[ahead ? 'Inverter acts within' : 'Inverter acted in', `${Math.ceil(Math.abs(hz - fromHz) / 2)} s`], ['Power', hz >= 50 ? `${d.fmt1(m.fullKw)} kW, full` : `${d.fmt1(d.pumpKw(m, hz))} kW, not ${d.fmt1(m.fullKw)}`], hz >= 50 ? ['Pressure', `${d.fmt2(d.pressureAt(m, hz))} bar for ${step.min} min`] : ['Over the step', kwh(pumpSaved(c)) + ' less'], shadeFact(c.batch, ms)],
-    limitText: `The dye master set the lowest speed for this step at ${S.minHz} Hz. Embr stays above it.`,
   };
 }
 function planTrace(c, ms) {
@@ -112,7 +110,6 @@ function planTrace(c, ms) {
         .map(([tone, name, cleans, cost, best]) => ({ tone, best, cells: [name, String(cleans), d.fmtInt(Math.round(cost / 100) * 100)] })))],
     limit: [mini(['Limit', 'Set at', 'This plan'], [{ cells: ['Pump speed when fixing', d.STEPS.fix.minHz + ' Hz', d.STEPS.fix.hz + ' Hz'] }, { cells: ['Most shade difference', 'ΔE ' + d.fmt1(d.SHADE_LIMIT), d.fmt2(EXPECTED_DE)] }]), `Passed for all ${n} batches.`],
     acted: [[c.t > ms ? 'Reaches the dye master' : 'Reached the dye master', stamp(c.t, ms)], ['Batches on time', p.onTime.embr === 1 ? `All ${n}, not ${planOnTime(p.onTime.manual)}` : `${planOnTime(p.onTime.embr)}, not ${planOnTime(p.onTime.manual)}`], ['Machine cleans', `${p.cleans.embr}, not ${p.cleans.manual}`], ['Saved in the day', thb(c.worth.thb)]],
-    limitText: 'The dye master sets the shade rules and the due dates. Embr plans inside them.',
   };
 }
 const TRACE = { step: stepTrace, pump: pumpTrace, plan: planTrace };
@@ -240,8 +237,8 @@ export function mount(root, ctx, id) {
     const toggle = () => { held ? d.handed.delete(m.id) : d.handed.add(m.id); drawPanel(); mark(); };
     foot.replaceChildren(callBlock({
       title: held ? `${m.name} is on its original control.` : operator ? `The operator ran this step on ${m.name}.` : verdict(c, ms),
-      text: held ? 'The pump runs at 50 Hz. Embr keeps measuring and is ready to take over.' : operator ? 'It ran on the fixed recipe. Embr has control again from the next call.' : x.limitText,
-      buttons: m ? [['Open machine', () => ctx.go('twin', m.id), 'solid'], [held ? 'Give Embr control' : 'Hand back to operator', toggle]] : [['Open the plan', () => ctx.go('plan'), 'solid']],
+      text: held ? 'The pump runs at 50 Hz. Embr keeps measuring.' : operator ? 'It ran on the fixed recipe. Embr has control again from the next call.' : '',
+      buttons: m ? [['Open machine', () => ctx.go('twin', m.id), 'main'], [held ? 'Give Embr control' : 'Hand back to operator', toggle]] : [['Open the plan', () => ctx.go('plan'), 'main']],
     }));
     const values = [...grid.querySelectorAll('b')];
     live = !ahead ? null : () => {

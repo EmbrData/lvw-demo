@@ -10,13 +10,17 @@
 .screen-ontology .side li{padding:.31rem 0;line-height:1.3;font-size:.77rem}
 .screen-ontology .side ul+p{margin-top:1.1rem;font-size:.75rem}
 
-.screen-ontology .centre{background:var(--page) radial-gradient(circle,#2a2a2d .05rem,transparent .06rem) 0 0/1.32rem 1.32rem}
-.screen-ontology .stage{position:absolute;left:50%;top:50%;width:54.6rem;height:47.6rem;transform:translate(-50%,-50%) scale(var(--k,1))}
-.screen-ontology .stage>svg{position:absolute;inset:0;width:100%;height:100%}
+.screen-ontology .centre{--dot:calc(1.32rem*var(--k,1));background:var(--page) radial-gradient(circle,#2a2a2d .05rem,transparent .06rem) var(--x,0) var(--y,0)/var(--dot) var(--dot);overflow:clip;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.screen-ontology .centre:focus-visible{outline-offset:-2px}
+.screen-ontology .grabbing,.screen-ontology .grabbing .card{cursor:grabbing}
+.screen-ontology .glide{transition:background-position .2s,background-size .2s}
+.screen-ontology .glide .stage{transition:transform .2s}
+.screen-ontology .stage{position:absolute;left:0;top:0;width:54.6rem;height:47.6rem;transform-origin:0 0;transform:translate(var(--x,0),var(--y,0)) scale(var(--k,1))}
+.screen-ontology .stage>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
 .screen-ontology .stage line{stroke:#5a5a5e;stroke-width:.07;transition:stroke .15s}
 .screen-ontology .stage line.hot{stroke:var(--orange);stroke-width:.115}
 .screen-ontology .stage line.off{stroke:#2c2c2f}
-.screen-ontology .link{position:absolute;transform:translate(-50%,-50%);background:var(--page);color:var(--mute);font-size:.7rem;line-height:1.35;padding:.05rem .3rem;white-space:nowrap;transition:color .15s}
+.screen-ontology .link{position:absolute;transform:translate(-50%,-50%);background:var(--page);color:var(--mute);font-size:.7rem;line-height:1.35;padding:.05rem .3rem;white-space:nowrap;pointer-events:none;transition:color .15s}
 .screen-ontology .link.hot{color:var(--orange)}
 .screen-ontology .link.off{color:#6a6a6e}
 .screen-ontology .stage .card{position:absolute;padding:0 .64rem;display:flex;flex-direction:column;justify-content:center;line-height:1.3;transition:border-color .15s,opacity .15s}
@@ -33,7 +37,11 @@
 .screen-ontology .c-expert .name{line-height:1.4}
 .screen-ontology .stage .c-machine{padding:.72rem .82rem .6rem;justify-content:space-between}
 .screen-ontology .c-machine .name{font-size:.95rem;line-height:1.2}
-.screen-ontology .render{display:block;flex:1;min-height:0;margin-bottom:.4rem;background:var(--well);border-radius:.35rem;overflow:hidden}
+.screen-ontology .render{pointer-events:none;display:block;flex:1;min-height:0;margin-bottom:.4rem;background:var(--well);border-radius:.35rem;overflow:hidden}
+.screen-ontology .tools{position:absolute;right:1.3rem;top:1.36rem;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--edge);border-radius:.4rem;cursor:default}
+.screen-ontology .tools button{width:1.7rem;height:1.7rem;display:grid;place-items:center;color:var(--mute);transition:color .15s}
+.screen-ontology .tools button:hover{color:var(--text)}
+.screen-ontology .tools svg{width:.8rem;height:.8rem;fill:none;stroke:currentColor;stroke-width:1.4}
 
 .screen-ontology .head{display:flex;align-items:center;justify-content:space-between;gap:.75rem}
 .screen-ontology select{font:inherit;font-size:.75rem;color:var(--text);border:1px solid var(--edge);border-radius:.4rem;padding:.3rem 1.55rem .3rem .65rem;flex:none;cursor:pointer;appearance:none;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 5'%3E%3Cpath d='M1 1l3 3 3-3' fill='none' stroke='%23a8a8a5'/%3E%3C/svg%3E") right .6rem center/.5rem no-repeat}
@@ -51,10 +59,10 @@
 @media (max-width:900px){
   .screen-ontology#screen.with-side{display:flex;flex-direction:column}
   .screen-ontology .side{order:2}
-  .screen-ontology .centre{overflow:visible}
+  .screen-ontology .centre{overflow:visible;cursor:auto;touch-action:auto}
   .screen-ontology .panel{scroll-margin-top:6rem}
   .screen-ontology .stage{position:static;transform:none;width:auto;height:auto;padding:1rem;display:grid;gap:.6rem}
-  .screen-ontology .stage>svg,.screen-ontology .link{display:none}
+  .screen-ontology .stage>svg,.screen-ontology .link,.screen-ontology .tools{display:none}
   .screen-ontology .stage .card{position:static;width:auto!important;height:auto!important;padding:.7rem .85rem}
   .screen-ontology .stage .c-machine{height:19rem!important}
 }

@@ -1,10 +1,10 @@
 import * as D from '../data.js';
 import { h, s, setText, dot, swatch, rows, reasons, callBlock, remPx } from '../ui.js';
 
-const MIN = 60e3, DAY = 1440 * MIN, W = 54.6, H = 47.6;
+const MIN = 60e3, DAY = 1440 * MIN, W = 54.6, H = 47.6, EDGE = 1.3;
 const { fmtTime, fmtDate, fmtInt, fmt1, fmt2, fmtDur, SITE, ONTOLOGY, STEPS } = D;
 
-// x, y, width, height in rem on the stage, then the left-list kinds the card belongs to
+// Starting x, y, width, height in rem on the map, then the left-list kinds the card belongs to
 const CARDS = {
   machine: [20, 16.28, 14.5, 11.46, 'Dyeing chambers'],
   signals: [38.67, 3.56, 10.55, 4.1, 'Live signals'],
@@ -39,6 +39,14 @@ const LINKS = [
   ['procedure', 'then', 'finishing', 15.28, 44.35, 12.4, 44.35],
   ['expert', 'explains', 'machine', 34.2, 32.75, 31, 27.74], ['person', 'told us', 'expert', 33.9, 42.3, 33.9, 39.5],
 ];
+
+// How far you can go from a point inside a card, along a direction, before leaving the card.
+const exit = ([x, y, w, ht], px, py, dx, dy) => Math.min(dx ? ((dx > 0 ? x + w : x) - px) / dx : Infinity, dy ? ((dy > 0 ? y + ht : y) - py) / dy : Infinity);
+// Each link aims at a point inside both cards, on the line it is first drawn on. So the first view is unchanged and a moved card keeps its links.
+const AIM = LINKS.map(([a, , b, x1, y1, x2, y2]) => [a, b].map(key => {
+  const [x, y, w, ht] = CARDS[key], dx = x2 - x1, dy = y2 - y1, t = ((x + w / 2 - x1) * dx + (y + ht / 2 - y1) * dy) / (dx * dx + dy * dy);
+  return [x1 + t * dx - x, y1 + t * dy - y];
+}));
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const low = x => x[0].toLowerCase() + x.slice(1);
@@ -157,8 +165,8 @@ export function mount(root, ctx, id) {
 
   const kinds = ONTOLOGY.counts.map(([name, n, tone]) => h('button', { 'aria-pressed': 'false', onclick: () => { kind = kind === name ? null : name; mark(); } }, dot(tone), h('span', {}, name), h('span', { cls: 'n' }, fmtInt(n))));
   const cards = {}, stage = h('div', { cls: 'stage' });
-  const lines = LINKS.map(([, , , x1, y1, x2, y2]) => s('line', { x1, y1, x2, y2 }));
-  const labels = LINKS.map(([, text, , x1, y1, x2, y2]) => h('span', { cls: 'link', style: { left: (x1 + x2) / 2 + 'rem', top: (y1 + y2) / 2 + 'rem' } }, text));
+  const lines = LINKS.map(() => s('line', {})), labels = LINKS.map(([, text]) => h('span', { cls: 'link' }, text));
+  const spots = Object.fromEntries(Object.entries(CARDS).map(([key, c]) => [key, c.slice(0, 4)]));
   const render = h('span', { cls: 'render' });
   for (const [key, [x, y, w, ht]] of Object.entries(CARDS)) {
     const c = { tone: h('span', {}), kicker: h('span', {}), swatch: key === 'recipe' ? swatch('#000') : null, title: h('span', {}), sub: h('span', { cls: 'sub' }) };
@@ -168,7 +176,11 @@ export function mount(root, ctx, id) {
   }
   LINKS.forEach(([a, , b], i) => { if (b === 'machine' && HOT.has(a)) { lines[i].classList.add('hot'); labels[i].classList.add('hot'); } });
   stage.append(s('svg', { viewBox: `0 0 ${W} ${H}`, 'aria-hidden': 'true' }, lines), ...labels, ...Object.values(cards).map(c => c.el));
-  const centre = h('section', { cls: 'centre', 'aria-label': 'What the machine is linked to' }, stage);
+  const icon = d => s('svg', { viewBox: '0 0 16 16', 'aria-hidden': 'true' }, s('path', { d }));
+  const tool = (label, d, onclick) => h('button', { 'aria-label': label, title: label, onclick }, icon(d));
+  const tools = h('div', { cls: 'tools' }, tool('Fit the map', 'M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10', () => glide(fit)),
+    tool('Zoom in', 'M8 3v10M3 8h10', () => glide(() => zoom(1.3))), tool('Zoom out', 'M3 8h10', () => glide(() => zoom(1 / 1.3))));
+  const centre = h('section', { cls: 'centre', 'aria-label': 'What the machine is linked to. Drag to move, scroll to zoom.', tabindex: 0 }, stage, tools);
 
   const sizes = new Map(); for (const m of D.machines) sizes.set(m.kg, [...(sizes.get(m.kg) || []), m]);
   const picker = h('select', { 'aria-label': 'Choose a machine', onchange: () => ctx.go('ontology', picker.value) },
@@ -188,8 +200,90 @@ export function mount(root, ctx, id) {
   }
   function choose(key) {
     chosen = key; mark(); sync(ctx.now()); body.scrollTop = 0;
-    if (matchMedia('(max-width:900px)').matches) panel.scrollIntoView({ behavior: 'smooth' });
+    if (flat.matches) panel.scrollIntoView({ behavior: 'smooth' }); else reveal(key);
   }
+
+  // ---------- Moving around the map: drag to pan, scroll or pinch to zoom, drag a card to move it ----------
+  const flat = matchMedia('(max-width:900px)'); // phones get a plain list of cards
+  const cam = { x: 0, y: 0, k: 1 }, fingers = new Map();
+  let fitted = true, fitK = 1, grab = null, dragged = false, top = 0;
+  const keep = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  function place() {
+    const r = remPx() * cam.k, spare = 80; // px of the map that always stay in view
+    cam.x = keep(cam.x, spare - W * r, centre.clientWidth - spare); cam.y = keep(cam.y, spare - H * r, centre.clientHeight - spare);
+    centre.style.setProperty('--x', cam.x + 'px'); centre.style.setProperty('--y', cam.y + 'px'); centre.style.setProperty('--k', cam.k);
+  }
+  function fit() {
+    const all = Object.values(spots), r = remPx(), x0 = Math.min(...all.map(c => c[0])) - EDGE, y0 = Math.min(...all.map(c => c[1])) - EDGE;
+    const w = Math.max(...all.map(c => c[0] + c[2])) + EDGE - x0, ht = Math.max(...all.map(c => c[1] + c[3])) + EDGE - y0, cw = centre.clientWidth, ch = centre.clientHeight;
+    fitted = true; fitK = cam.k = Math.min(1, cw / (w * r), ch / (ht * r));
+    cam.x = (cw - w * r * cam.k) / 2 - x0 * r * cam.k; cam.y = (ch - ht * r * cam.k) / 2 - y0 * r * cam.k;
+    place();
+  }
+  function pan(dx, dy) { fitted = false; cam.x += dx; cam.y += dy; place(); }
+  function zoom(by, x = centre.clientWidth / 2, y = centre.clientHeight / 2) {
+    const k = keep(cam.k * by, fitK * 0.5, 2.5), f = k / cam.k;
+    fitted = false; cam.x = x - (x - cam.x) * f; cam.y = y - (y - cam.y) * f; cam.k = k; place();
+  }
+  function glide(move) { centre.classList.add('glide'); move(); setTimeout(() => centre.classList.remove('glide'), 220); }
+  function reveal(key) { // bring a card into view if any of it is outside
+    const r = remPx() * cam.k, [x, y, w, ht] = spots[key], gap = 16;
+    const by = (lo, size, room) => (lo < gap || size > room - 2 * gap ? gap - lo : Math.min(0, room - gap - size - lo));
+    const dx = by(cam.x + x * r, w * r, centre.clientWidth), dy = by(cam.y + y * r, ht * r, centre.clientHeight);
+    if (!fitted && (dx || dy)) glide(() => pan(dx, dy));
+  }
+  function drawLinks(key) {
+    LINKS.forEach(([a, , b], i) => {
+      if (key && a !== key && b !== key) return;
+      const A = spots[a], B = spots[b], [p, q] = AIM[i], x = A[0] + p[0], y = A[1] + p[1], dx = B[0] + q[0] - x, dy = B[1] + q[1] - y;
+      const from = exit(A, x, y, dx, dy), to = 1 - exit(B, x + dx, y + dy, -dx, -dy), show = from < to, mid = (from + to) / 2;
+      lines[i].style.display = labels[i].style.display = show ? '' : 'none';
+      if (!show) return; // the cards overlap
+      for (const [k, v] of [['x1', x + from * dx], ['y1', y + from * dy], ['x2', x + to * dx], ['y2', y + to * dy]]) lines[i].setAttribute(k, v.toFixed(2));
+      labels[i].style.left = (x + mid * dx).toFixed(2) + 'rem'; labels[i].style.top = (y + mid * dy).toFixed(2) + 'rem';
+    });
+  }
+  const local = e => { const b = centre.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+  centre.addEventListener('wheel', e => {
+    if (flat.matches) return;
+    e.preventDefault();
+    const step = e.deltaY * (e.deltaMode ? 16 : 1);
+    zoom(Math.exp(-keep(step, -120, 120) * (e.ctrlKey ? 0.01 : 0.0016)), ...local(e)); // a trackpad pinch arrives as ctrl + wheel with small steps
+  }, { passive: false });
+  centre.addEventListener('pointerdown', e => {
+    dragged = false;
+    if (flat.matches || e.button || e.target.closest('.tools')) return;
+    fingers.set(e.pointerId, local(e));
+    grab = fingers.size > 1 ? null : { key: Object.keys(cards).find(k => cards[k].el.contains(e.target)), x: e.clientX, y: e.clientY };
+  });
+  centre.addEventListener('pointermove', e => {
+    const was = fingers.get(e.pointerId);
+    if (!was) return;
+    const now = local(e), dx = now[0] - was[0], dy = now[1] - was[1];
+    if (fingers.size === 2) {
+      const other = [...fingers].find(([id]) => id !== e.pointerId)[1], gap = p => Math.hypot(p[0] - other[0], p[1] - other[1]);
+      dragged = true; pan(dx / 2, dy / 2); zoom(gap(now) / Math.max(1, gap(was)), (now[0] + other[0]) / 2, (now[1] + other[1]) / 2);
+    } else if (grab) {
+      if (!dragged && Math.hypot(e.clientX - grab.x, e.clientY - grab.y) < 4) return; // still a click
+      if (!dragged) { dragged = true; centre.setPointerCapture(e.pointerId); centre.classList.add('grabbing'); if (grab.key) cards[grab.key].el.style.zIndex = ++top; }
+      if (grab.key) {
+        const spot = spots[grab.key], el = cards[grab.key].el, r = remPx() * cam.k;
+        spot[0] += dx / r; spot[1] += dy / r; el.style.left = spot[0] + 'rem'; el.style.top = spot[1] + 'rem'; drawLinks(grab.key);
+      } else pan(dx, dy);
+    }
+    fingers.set(e.pointerId, now);
+  });
+  for (const type of ['pointerup', 'pointercancel', 'pointerleave']) centre.addEventListener(type, e => {
+    if (type === 'pointerleave' && centre.hasPointerCapture(e.pointerId)) return;
+    fingers.delete(e.pointerId); grab = null; centre.classList.remove('grabbing');
+  });
+  centre.addEventListener('click', e => { if (dragged && e.detail) e.stopPropagation(); }, true); // letting go of a card is not a click on it
+  centre.addEventListener('keydown', e => {
+    const move = { ArrowLeft: () => pan(60, 0), ArrowRight: () => pan(-60, 0), ArrowUp: () => pan(0, 60), ArrowDown: () => pan(0, -60), '+': () => zoom(1.3), '=': () => zoom(1.3), '-': () => zoom(1 / 1.3), 0: fit }[e.key];
+    if (!move || flat.matches || e.metaKey || e.ctrlKey || e.altKey) return;
+    e.preventDefault(); glide(move);
+  });
+  centre.addEventListener('focusin', e => { const key = Object.keys(cards).find(k => cards[k].el === e.target); if (key && !flat.matches && e.target.matches(':focus-visible')) reveal(key); });
 
   function drawPanel() {
     const o = view[chosen], list = o.rows(), words = v => (typeof v === 'string' ? v : v.textContent);
@@ -213,7 +307,7 @@ export function mount(root, ctx, id) {
     if (text === callText) return;
     const had = foot.contains(document.activeElement) && document.activeElement.classList.contains('line');
     callText = text;
-    foot.replaceChildren(callBlock({ ...c, buttons: [['See the evidence', () => ctx.go('calls', c.callId), 'solid'], [handed ? 'Give Embr control' : 'Hand back to operator', () => { handed ? D.handed.delete(mid) : D.handed.add(mid); sync(ctx.now()); }]] }));
+    foot.replaceChildren(callBlock({ ...c, buttons: [['See the evidence', () => ctx.go('calls', c.callId), 'main'], [handed ? 'Give Embr control' : 'Hand back to operator', () => { handed ? D.handed.delete(mid) : D.handed.add(mid); sync(ctx.now()); }]] }));
     if (had) foot.querySelector('.line').focus();
   }
   function sync(ms) {
@@ -228,8 +322,8 @@ export function mount(root, ctx, id) {
     gl?.update({ shadeHex: st.shadeHex, exhaustion: st.exhaustion, level: st.level, hz: st.hz, temp: st.temp, running: st.status !== 'waiting', alertPart: st.step?.key === 'dye' && !D.handed.has(mid) ? 'dosing' : null });
   }
 
-  const fit = new ResizeObserver(() => stage.style.setProperty('--k', Math.min(1, centre.clientWidth / (W * remPx()), centre.clientHeight / (H * remPx()))));
-  fit.observe(centre);
+  const resized = new ResizeObserver(() => (fitted ? fit() : place()));
+  resized.observe(centre); drawLinks(); fit();
   mark(); sync(ctx.now());
   import('../three/machine.js').then(({ createMachine }) => {
     if (dead) return;
@@ -240,6 +334,6 @@ export function mount(root, ctx, id) {
   return {
     update: sync,
     open(next) { mid = D.machineById.has(next) ? next : ctx.machine; chosen = 'machine'; mark(); sync(ctx.now()); body.scrollTop = 0; },
-    destroy() { dead = true; fit.disconnect(); gl?.destroy(); },
+    destroy() { dead = true; resized.disconnect(); gl?.destroy(); },
   };
 }

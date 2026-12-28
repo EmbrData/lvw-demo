@@ -37,7 +37,6 @@
 .screen-twin .panel-body{padding-bottom:.9rem}
 .screen-twin .panel :is(th,td){padding-top:.4rem;padding-bottom:.4rem}
 .screen-twin .panel .rows>div{padding:.46rem 0}
-.screen-twin .call h1{text-wrap:pretty}
 .screen-twin .panel td.orange{font-weight:600}
 .screen-twin .panel .rows{margin-top:0}
 .screen-twin .means{line-height:1.45;margin:.65rem 0 .65rem}

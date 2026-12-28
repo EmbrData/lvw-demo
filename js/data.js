@@ -81,7 +81,7 @@ export const STEPS = {
   neutral: { key: 'neutral', name: 'Neutralise and enzyme', short: 'Neutralise', fixed: 45, embr: 36, hz: 35, minHz: 30, temp: [80, 55], signal: 'Peroxide cleared', unit: '%', by: 'The last of the peroxide is gone by then.', done: 'The last of the peroxide was gone.', why: 'Gentle flow protects the surface while the enzyme works.' },
   disperse:{ key: 'disperse', name: 'Dye the polyester', short: 'Disperse', fixed: 95, embr: 80, hz: 45, minHz: 40, temp: [60, 130], signal: 'Dye absorbed', unit: '%', by: 'The polyester stops taking dye by then.', done: 'The polyester had stopped taking dye.', why: 'Even flow matters while the bath climbs to 130 °C.' },
   dye:     { key: 'dye', name: 'Dye with salt', short: 'Dye', fixed: 40, embr: 24, hz: 48, minHz: 45, temp: [55, 60], signal: 'Dye absorbed', unit: '%', by: 'The fabric stops taking dye by then.', done: 'The fabric had stopped taking dye.', why: 'Dye is going into the fabric. Pressure stays high for an even shade.' },
-  fix:     { key: 'fix', name: 'Fix with alkali', short: 'Fix', fixed: 40, embr: 42, hz: 50, minHz: 45, temp: [60, 60], signal: 'Dye fixed', unit: '%', done: 'Dye was still locking in at minute 40.', why: 'Dye is locking in. The pump keeps full power for penetration.' },
+  fix:     { key: 'fix', name: 'Fix with alkali', short: 'Fix', fixed: 40, embr: 42, hz: 50, minHz: 45, temp: [60, 60], signal: 'Dye fixed', unit: '%', by: 'Dye is still locking in at minute 40.', done: 'Dye was still locking in at minute 40.', why: 'Dye is locking in. The pump keeps full power for penetration.' },
   rinse1:  { key: 'rinse1', name: 'Rinse', short: 'Rinse', fixed: 45, embr: 34, hz: 40, minHz: 34, temp: [60, 50], signal: 'Bath cleared', unit: '%', by: 'The rinse has done its job by then.', done: 'The rinse water had levelled off.', why: 'Fresh water clears the bath. High pressure adds nothing.' },
   soap:    { key: 'soap', name: 'Soap at 95 °C', short: 'Soap', fixed: 60, embr: 47, hz: 39, minHz: 34, temp: [55, 95], signal: 'Loose dye cleared', unit: '%', by: 'The loose dye is out by then.', done: 'No more loose dye was coming out.', why: 'Heat lifts the loose dye. The fabric only has to keep turning.' },
   rinse2:  { key: 'rinse2', name: 'Final rinse', short: 'Rinse 2', fixed: 45, embr: 33, hz: 37, minHz: 32, temp: [70, 40], signal: 'Loose dye cleared', unit: '%', by: 'The bath is clear by then.', done: 'The bath was clear.', why: 'The bath is nearly clear, so a slow turn is enough.' },
@@ -456,20 +456,20 @@ export function choicesFor(id, ms) {
 }
 const low = x => x[0].toLowerCase() + x.slice(1);
 export function twinCall(id, ms) {
-  const f = focusStep(id, ms), { step, S } = f, m = machineById.get(id), early = step.fixed - step.min, when = fmtTime(step.end);
-  if (handed.has(id)) return { title: `${m.name} is on its original control.`, text: `The fixed recipe is running. The twin keeps watching and is ready to take over.`, callId: f.callId };
-  const sent = f.done ? `The dyeing controller made the change at ${when}.` : `The command reaches the dyeing controller at ${when}.`;
-  if (step.key === 'dye') return { title: `Dose the alkali at minute ${step.min}, not minute ${step.fixed}.`, text: `By then the fabric has stopped taking dye. ${sent}`, callId: f.callId };
-  if (early < 0) return { title: `Hold the ${stepWord(S)} step for ${-early} more ${early === -1 ? 'minute' : 'minutes'}.`, text: `Dye is still locking in at minute ${step.fixed}. ${sent}`, callId: f.callId };
-  return { title: `End the ${stepWord(S)} step at minute ${step.min}, not minute ${step.fixed}.`, text: `${S.by} ${sent}`, callId: f.callId };
+  const f = focusStep(id, ms), { step, S } = f, m = machineById.get(id), early = step.fixed - step.min;
+  if (handed.has(id)) return { title: `${m.name} is on its original control.`, text: 'The fixed recipe is running. Embr keeps watching.', callId: f.callId };
+  const text = f.done ? S.done : S.by;
+  if (step.key === 'dye') return { title: `Dose the alkali at minute ${step.min}, not ${step.fixed}.`, text, callId: f.callId };
+  if (early < 0) return { title: `Hold the ${stepWord(S)} step for ${-early} more ${early === -1 ? 'minute' : 'minutes'}.`, text, callId: f.callId };
+  return { title: `End the ${stepWord(S)} step at minute ${step.min}, not ${step.fixed}.`, text, callId: f.callId };
 }
 export function pumpCall(id, ms) {
   const st = stateAt(id, ms), m = st.m;
-  if (handed.has(id)) return { title: `${m.name} is on its original control.`, text: `The pump runs at 50 Hz. Embr keeps measuring and is ready to take over.`, callId: null };
-  if (!st.step) { const n = st.next, x = n.steps[0]; return { title: `Start ${n.shade.name.toLowerCase()} at ${fmtTime(n.start)}, pump at ${x.hz} Hz.`, text: STEPS[x.key].why + ` That is ${fmt1(pumpKw(m, x.hz))} kW, not ${fmt1(m.fullKw)} kW.`, callId: null }; }
+  if (handed.has(id)) return { title: `${m.name} is on its original control.`, text: 'The pump runs at 50 Hz. Embr keeps measuring.', callId: null };
+  if (!st.step) { const n = st.next, x = n.steps[0]; return { title: `Start ${n.shade.name.toLowerCase()} at ${fmtTime(n.start)}, pump at ${x.hz} Hz.`, text: `That uses ${fmt1(pumpKw(m, x.hz))} kW, not ${fmt1(m.fullKw)} kW.`, callId: null }; }
   const i = st.stepIndex, prev = i > 0 && Math.abs(st.step.hz - st.block.steps[i - 1].hz) >= 3 && !st.block.wash;
   const full = st.step.hz >= 48;
-  return { title: full ? `Keep full power for this step, ${st.step.hz} Hz.` : `Hold the pump at ${st.step.hz} Hz until ${fmtTime(st.step.end)}.`, text: st.S.why + (full ? '' : ` That is ${fmt1(pumpKw(m, st.step.hz))} kW, not ${fmt1(m.fullKw)} kW.`), callId: prev ? st.block.id + '-P' + i : st.block.wash ? null : twinCall(id, ms).callId };
+  return { title: full ? `Keep full power for this step, ${st.step.hz} Hz.` : `Hold the pump at ${st.step.hz} Hz until ${fmtTime(st.step.end)}.`, text: full ? st.S.why.split('. ')[0] + '.' : `That uses ${fmt1(pumpKw(m, st.step.hz))} kW, not ${fmt1(m.fullKw)} kW.`, callId: prev ? st.block.id + '-P' + i : st.block.wash ? null : twinCall(id, ms).callId };
 }
 
 // ---------- Ontology counts ----------

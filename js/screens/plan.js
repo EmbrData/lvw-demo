@@ -275,9 +275,9 @@ export function mount(root, ctx, id) {
           h('tr', {}, h('td', { cls: 'mute', colspan: 3 }, `${STEPS[l.x.key].short}: ${l.x.min} min, not ${l.was}. The ${fmtTime(l.use.start)} ${low(l.use.shade.name)} gets ${l.now} min.`))]))));
   }
   function drawCall(d, now) {
-    const old = d && byHand.get(d.id), evidence = ['See the evidence', () => ctx.go('calls', 'PLAN0'), 'solid'];
-    const block = d ? callBlock({ title: `${d.start > now ? 'Start' : 'Started'} the ${fmtTime(d.start)} ${low(d.b.shade.name)} after the ${low(d.before.shade.name)} on ${d.m.name}. No clean needed.`,
-      text: `By hand it follows ${low(old.after.name)}, after a 60 min clean.`,
+    const old = d && byHand.get(d.id), evidence = ['See the evidence', () => ctx.go('calls', 'PLAN0'), 'main'];
+    const block = d ? callBlock({ title: `${d.start > now ? 'Start' : 'Started'} the ${fmtTime(d.start)} ${low(d.b.shade.name)} after the ${low(d.before.shade.name)} on ${d.m.name}.`,
+      text: `No clean needed. By hand it follows ${low(old.after.name)}, after a 60 min clean.`,
       buttons: [evidence, ['Open machine', () => ctx.go('twin', d.m.id)]] })
       : callBlock({ title: `Run the ${fmtDate(DAY0)} plan.`, text: `It costs ${baht(manual.thb - best.thb)} less over the day.`, buttons: [evidence, ['Open machine', () => ctx.go('twin', sel.machine)]] });
     panel.querySelector('.call')?.remove(); panel.append(block);

@@ -26,10 +26,10 @@ export function mount(root, ctx) {
   const load = h('span'), model = h('div'), cut = h('div', { cls: 'cut card' }, model), detail = h('div'), means = h('p', { cls: 'means' }, h('b'), h('span'));
   const phaseName = h('span', { cls: 'mute' }), phaseText = h('span'), strip = h('div', { cls: 'strip', role: 'img' }), stepName = h('span'), stepEnd = h('span', { cls: 'mute' });
   const call = callBlock({ title: '', text: '', buttons: [
-    ['See the evidence', () => ctx.go('calls', c.callId), 'solid'],
+    ['See the evidence', () => ctx.go('calls', c.callId), 'main'],
     ['Hand back to operator', () => { data.handed.has(id) ? data.handed.delete(id) : data.handed.add(id); update(ctx.now()); }],
   ] });
-  const [callTitle, callText, hand] = ['h1', 'p', '.btn.line'].map(q => call.querySelector(q));
+  const [callTitle, callText, hand] = ['h1', 'p', '.line'].map(q => call.querySelector(q));
   root.append(
     h('section', { cls: 'centre' }, h('div', { cls: 'scene' }, view, title),
       h('div', { cls: 'lower' },
