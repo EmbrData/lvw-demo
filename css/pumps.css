@@ -1,0 +1,96 @@
+.screen-pumps .side{display:flex;flex-direction:column;padding-bottom:0}
+.screen-pumps .counts{margin:.55rem 0 .9rem}
+.screen-pumps .list{flex:1;min-height:0;overflow:auto;scrollbar-width:none;margin:0 -.5rem;padding:0 .5rem 1rem;border-top:1px solid var(--line)}
+.screen-pumps .list section:first-child h3{border:0;margin:0}
+.screen-pumps .counts>div{display:flex;align-items:center;gap:.6rem;padding:.24rem 0;font-size:.75rem}
+.screen-pumps .counts>div[hidden]{display:none}
+.screen-pumps .counts span:last-child{margin-left:auto;color:var(--mute)}
+.screen-pumps .list h3{font-size:.75rem;font-weight:400;color:var(--mute);padding:.65rem 0 .2rem;border-top:1px solid var(--line);margin-top:.35rem}
+.screen-pumps .list button{display:grid;grid-template-columns:1.3rem 1fr 2.6rem;align-items:center;gap:.5rem;width:calc(100% + 1rem);margin:0 -.5rem;padding:.22rem .5rem;border-radius:.35rem;font-size:.75rem}
+.screen-pumps .list button:hover{background:var(--card)}
+.screen-pumps .list button[aria-current]{background:var(--active);font-weight:600}
+.screen-pumps .list button:focus-visible{outline-offset:-2px}
+.screen-pumps .bar,.screen-pumps .track{display:block;height:.2rem;border-radius:.1rem;background:var(--line);overflow:hidden}
+.screen-pumps .bar i,.screen-pumps .track i{display:block;height:100%;background:var(--blue);transition:width .6s ease}
+.screen-pumps .bar .white{background:var(--paper)}
+.screen-pumps .bar .orange{background:var(--orange)}
+.screen-pumps .hz{text-align:right;white-space:nowrap}
+
+.screen-pumps .centre{display:flex;flex-direction:column;overflow:auto;scrollbar-width:none}
+.screen-pumps .batch{flex:1;min-height:20rem;display:flex;flex-direction:column;padding:1.25rem 1.4rem .8rem}
+.screen-pumps .batch header{display:flex;justify-content:space-between;align-items:flex-end;gap:1rem}
+.screen-pumps .batch header p{margin-top:.15rem}
+.screen-pumps .keys{display:flex;flex-wrap:wrap;gap:.2rem 1.1rem;color:var(--mute);font-size:.75rem}
+.screen-pumps .keys>span{white-space:nowrap}
+.screen-pumps .keys i{display:inline-block;width:1.1rem;border-top:2px solid var(--grey);vertical-align:.22rem;margin-right:.4rem}
+.screen-pumps .keys .k-embr{border-color:var(--blue)}
+.screen-pumps .keys .k-main{border-color:var(--text)}
+.screen-pumps .keys .k-min{border-top:1px dashed var(--soft)}
+.screen-pumps .keys .k-ideal{border-top-width:1px}
+.screen-pumps .read{margin:.85rem 0 .7rem;padding:.5rem 0;border:solid var(--line);border-width:1px 0;min-height:3.35rem}
+.screen-pumps .read b{margin-right:.7rem}
+.screen-pumps .plot{position:relative;flex:1;min-height:0;overflow:hidden}
+.screen-pumps .plot svg{position:absolute;inset:0;display:block}
+.screen-pumps .hits button{position:absolute;transition:background .15s}
+.screen-pumps .hits button:hover,.screen-pumps .hits button:focus-visible{background:#ffffff0d}
+.screen-pumps .hits button:focus-visible{outline-offset:-2px}
+
+.screen-pumps .plot path{fill:none}
+.screen-pumps .plot .grid{stroke:var(--line)}
+.screen-pumps .plot .fixed{stroke:var(--grey);stroke-width:2}
+.screen-pumps .plot .embr{stroke:var(--blue);stroke-width:2.5;stroke-linejoin:round}
+.screen-pumps .plot .back{stroke:var(--orange)}
+.screen-pumps .plot .unused{fill:var(--blue);opacity:.13}
+.screen-pumps .plot .min{stroke:var(--soft);stroke-dasharray:4 4;opacity:.75}
+.screen-pumps .plot .ahead{opacity:.55}
+.screen-pumps .plot .band{fill:#ffffff0f}
+.screen-pumps .plot .now{stroke:var(--text)}
+.screen-pumps .plot .dotnow{fill:var(--text)}
+.screen-pumps .plot .soft{fill:var(--soft)}
+.screen-pumps .plot .strong{fill:var(--text);font-weight:500}
+.screen-pumps .plot .main{stroke:var(--text);stroke-width:2}
+.screen-pumps .plot .ideal,.screen-pumps .plot .lead{stroke:var(--grey)}
+.screen-pumps .plot .half{fill:var(--page);stroke:var(--text);stroke-width:1.5}
+.screen-pumps .plot .mark{fill:var(--blue)}
+.screen-pumps .plot .mark.white{fill:var(--paper)}
+.screen-pumps .plot .mark.orange{fill:var(--orange)}
+
+.screen-pumps .pair{flex:none;height:14.6rem;display:flex;gap:1.6rem;padding:.95rem 1.4rem .9rem;border-top:1px solid var(--line)}
+.screen-pumps .pair>section{flex:1;min-width:0;display:flex;flex-direction:column}
+.screen-pumps .pair .keys{margin:.15rem 0 .5rem}
+.screen-pumps .stage{flex:1;min-height:0;overflow:hidden}
+.screen-pumps .mill{flex:none;display:flex;flex-wrap:wrap;gap:.7rem 1.6rem;padding:.8rem 1.4rem .95rem;border-top:1px solid var(--line);font-size:.75rem;white-space:nowrap}
+.screen-pumps .mill b{font-size:.88rem}
+.screen-pumps .pace{flex:1 1 16rem}
+.screen-pumps .pace>div:first-child{display:flex;justify-content:space-between;align-items:baseline;gap:.8rem}
+.screen-pumps .track{height:.35rem;margin-top:.4rem;background:var(--edge)}
+
+.screen-pumps select{font:inherit;letter-spacing:inherit;color:var(--text);background:var(--card);border:1px solid var(--edge);border-radius:.4rem;padding:.2rem .45rem;margin:.2rem 0 .15rem;cursor:pointer}
+.screen-pumps .panel table{margin-top:.55rem}
+.screen-pumps .panel th{padding:.34rem .6rem .34rem 0}
+.screen-pumps .panel td{padding:.33rem .6rem .33rem 0}
+.screen-pumps .panel th:last-child,.screen-pumps .panel td:last-child{padding-right:0}
+.screen-pumps .panel small{display:block;font-size:.7rem;color:var(--mute)}
+.screen-pumps .panel h2{margin-top:.95rem}
+.screen-pumps .steps{list-style:none;padding:0;margin-top:.3rem}
+.screen-pumps .steps li{display:flex;gap:.6rem;padding:.33rem 0;border-bottom:1px solid var(--line)}
+.screen-pumps .steps li>:last-child{margin-left:auto;text-align:right}
+.screen-pumps .steps .n{color:var(--mute);width:.6rem}
+.screen-pumps .safe{margin-top:.6rem}
+
+@media (max-width:900px){
+  .screen-pumps#screen.with-side{display:flex;flex-direction:column}
+  .screen-pumps .panel{order:1}
+  .screen-pumps .centre{order:2;overflow:visible;border-top:1px solid var(--line)}
+  .screen-pumps .side{order:3}
+  .screen-pumps .batch{flex:none;padding:1.25rem 1rem}
+  .screen-pumps .batch header{display:block}
+  .screen-pumps .batch header .keys{margin-top:.6rem}
+  .screen-pumps .read{min-height:5.6rem}
+  .screen-pumps .batch .plot{flex:none;height:22rem}
+  .screen-pumps .pair{height:auto;flex-direction:column;padding:1.1rem 1rem}
+  .screen-pumps .pair .plot,.screen-pumps .pair .stage{flex:none;height:14rem}
+  .screen-pumps .mill{flex-direction:column;gap:.9rem;padding:1.1rem 1rem}
+  .screen-pumps .pace{flex:none}
+  .screen-pumps .list button{padding:.55rem .5rem}
+}
